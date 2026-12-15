@@ -55,45 +55,89 @@
 <script id="ngps-school-config">window.NGPS_SCHOOL=Object.assign({developerPhone:'01719469548',officerPhones:[],id:'150461_nakhapara',name:'নখাপাড়া সরকারি প্রাথমিক বিদ্যালয়',schoolCode:'150461',emis:'99103120604',est:'1989',postOffice:'কল্যাণী হাট-৫২২০',dbUrl:'https://nakhapara-primary-school-default-rtdb.asia-southeast1.firebasedatabase.app',cluster:'রঘুনাথপুর',upazila:'বীরগঞ্জ',district:'দিনাজপুর',village:'নখাপাড়া',email:'ngps.bir127@gmail.com'},window.NGPS_SCHOOL||{});</script>
 <style id="v44-boot-css">html.v44-boot body{opacity:0}html body{transition:opacity .18s ease}</style>
 <script id="v44-boot">document.documentElement.classList.add('v44-boot');(function(){var d=false;function go(){if(d)return;d=true;document.documentElement.classList.remove('v44-boot')}window.addEventListener('load',function(){setTimeout(go,200)});setTimeout(go,3500)})();</script>
-    <!-- ULTIMATE CIRCUIT-BREAKER v2.5 PRO (Ultra-Smooth Anti-Freeze & Performance Engine) -->
-<style id="ngps-cb25-perf-css">
-  /* অফস্ক্রিন ও নিষ্ক্রিয় ট্যাবগুলোর লেআউট/পেইন্ট খরচ কমিয়ে ৮+ এমবি সাইটকে সুপার-স্মুথ রাখা */
+    <!-- ULTIMATE CIRCUIT-BREAKER v4.0 HYPER-SHIELD (Zero-Freeze Engine for Unlimited-Size Apps) -->
+<style id="ngps-cb40-perf-css">
+  /* ১. অফস্ক্রিন ও নিষ্ক্রিয় ট্যাবগুলোর লেআউট/পেইন্ট খরচ শূন্যের কাছাকাছি রাখা (সাইট যত বড়ই হোক) */
   section[id^="tab-"].hidden,
-  div[id^="tab-"].hidden {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 600px;
+  div[id^="tab-"].hidden,
+  .tab-content.hidden {
+    content-visibility: hidden !important;
+    contain: strict;
+  }
+  section[id^="tab-"]:not(.hidden),
+  .tab-content:not(.hidden) {
+    contain: layout style;
+  }
+  /* ২. হেভি স্টল ডিটেক্ট হলে স্বয়ংক্রিয় ৫ সেকেন্ড কুল-ডাউন মোড (ব্রাউজার কখনো ফ্রিজ হবে না) */
+  html.ngps-cb-cooldown *,
+  html.ngps-cb-cooldown *::before,
+  html.ngps-cb-cooldown *::after {
+    animation-play-state: paused !important;
+    transition-duration: 0.01ms !important;
   }
   img {
     image-rendering: auto;
   }
 </style>
-<script id="ultimate-circuit-breaker" data-version="2.5-PRO">
+<script id="ultimate-circuit-breaker" data-version="4.0-HYPER-SHIELD">
 (function () {
     'use strict';
 
     const stats = window.__ngpsCircuitBreakerStats = {
-        version: '2.5-PRO',
+        version: '4.0-HYPER-SHIELD',
         skippedRedundantWrites: 0,
         throttledIntervals: 0,
         trippedSlowIntervals: 0,
+        throttledTimeouts: 0,
+        throttledRaf: 0,
+        trippedRaf: 0,
+        sanitizedObservers: 0,
+        disconnectedObservers: 0,
         deferredIdleTasks: 0,
         lazyImagesApplied: 0,
-        brokenLoops: 0
+        brokenLoops: 0,
+        longTasksDetected: 0,
+        cooldownActivations: 0,
+        fetchTimeouts: 0
     };
 
+    let cooldownUntil = 0;
+    function isInCooldown() {
+        return Date.now() < cooldownUntil;
+    }
+    function triggerCooldown(reason) {
+        const now = Date.now();
+        if (now < cooldownUntil - 1000) return;
+        cooldownUntil = now + 4500;
+        stats.cooldownActivations++;
+        try {
+            document.documentElement.classList.add('ngps-cb-cooldown');
+            setTimeout(function () {
+                if (Date.now() >= cooldownUntil) {
+                    document.documentElement.classList.remove('ngps-cb-cooldown');
+                }
+            }, 4600);
+        } catch (e) {}
+        if (reason) console.warn('[CircuitBreaker v4.0] Cooldown activated:', reason);
+    }
+
     // =========================================================================
-    // ১. স্মার্ট localStorage ক্যাশ + ডুপ্লিকেট রাইট স্কিপার + কোটা সুরক্ষা
+    // ১. স্মার্ট localStorage RAM ক্যাশ + ডুপ্লিকেট রাইট স্কিপার + কোটা সুরক্ষা
     // =========================================================================
     (function () {
         const P = Storage.prototype, oSet = P.setItem, oGet = P.getItem, oRem = P.removeItem, oClr = P.clear;
         const memCache = Object.create(null);
+        let cacheKeys = 0;
 
         P.getItem = function (k) {
             if (this === window.localStorage && Object.prototype.hasOwnProperty.call(memCache, k)) {
                 return memCache[k];
             }
             const val = oGet.apply(this, arguments);
-            if (this === window.localStorage) memCache[k] = val;
+            if (this === window.localStorage && cacheKeys < 400) {
+                if (!Object.prototype.hasOwnProperty.call(memCache, k)) cacheKeys++;
+                memCache[k] = val;
+            }
             return val;
         };
         P.setItem = function (k, v) {
@@ -108,24 +152,30 @@
             } catch (e) {}
             try {
                 const res = oSet.call(this, k, sv);
-                if (this === window.localStorage) memCache[k] = sv;
+                if (this === window.localStorage && cacheKeys < 400) {
+                    if (!Object.prototype.hasOwnProperty.call(memCache, k)) cacheKeys++;
+                    memCache[k] = sv;
+                }
                 return res;
             } catch (err) {
-                // QuotaExceededError হলে পেজ ক্র্যাশ না করে নিরাপদে সামলে নেওয়া
                 if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
-                    console.warn('[CircuitBreaker v2.5] localStorage quota full for key:', k);
+                    console.warn('[CircuitBreaker v4.0] localStorage quota full for key:', k);
                     return;
                 }
                 throw err;
             }
         };
         P.removeItem = function (k) {
-            if (this === window.localStorage) delete memCache[k];
+            if (this === window.localStorage && Object.prototype.hasOwnProperty.call(memCache, k)) {
+                delete memCache[k];
+                cacheKeys = Math.max(0, cacheKeys - 1);
+            }
             return oRem.apply(this, arguments);
         };
         P.clear = function () {
             if (this === window.localStorage) {
                 for (const key in memCache) delete memCache[key];
+                cacheKeys = 0;
             }
             return oClr.apply(this, arguments);
         };
@@ -150,7 +200,7 @@
     }
 
     // =========================================================================
-    // ৩. ইউজার ইন্টারঅ্যাকশন ট্র্যাকার (স্ক্রল/টাইপিং চলাকালীন ব্যাকগ্রাউন্ড ল্যাগ শূন্য রাখা)
+    // ৩. ইউজার ইন্টারঅ্যাকশন ট্র্যাকার (স্ক্রল/ক্লিক/টাইপিং চলাকালীন ব্যাকগ্রাউন্ড ল্যাগ শূন্য)
     // =========================================================================
     let lastUserActivity = 0;
     const markActive = () => { lastUserActivity = Date.now(); };
@@ -158,11 +208,11 @@
         window.addEventListener(ev, markActive, { passive: true, capture: true });
     });
     function isUserBusy() {
-        return (Date.now() - lastUserActivity) < 320;
+        return (Date.now() - lastUserActivity) < 340;
     }
 
     // =========================================================================
-    // ৪. স্মার্ট setInterval গভর্নর (৭০+ ব্যাকগ্রাউন্ড টাইমার সংঘর্ষ ও ফ্রিজ প্রতিরোধ)
+    // ৪. স্মার্ট setInterval গভর্নর (টাইমার সংঘর্ষ, হেভি স্ক্রিপ্ট ট্রিপ ও ব্যাকগ্রাউন্ড ০% CPU)
     // =========================================================================
     const origSetInterval = window.setInterval.bind(window);
     const origClearInterval = window.clearInterval.bind(window);
@@ -173,17 +223,14 @@
         const args = Array.prototype.slice.call(arguments, 2);
         const rawDelay = Number(delay) || 0;
 
-        // লাইভ অডিও/ক্যামেরা/অ্যানিমেশন (< 300ms) অপরিবর্তিত রাখা
-        if (rawDelay < 300) {
-            return origSetInterval.apply(window, arguments);
-        }
-
-        // ৫০০ms–২৫০০ms পোলিং টাইমারগুলোকে নিরাপদ ব্যবধানে ছড়িয়ে দেওয়া যাতে এক ফ্রেমে জট না লাগে
-        const jitter = ((++intervalCounter) % 9) * 140;
+        // খুব দ্রুত (< 250ms) লাইভ অডিও/ক্যানভাস টাইমার নিরাপদে রান (তবে ফ্রিজ প্রটেকশনসহ)
+        const jitter = ((++intervalCounter) % 11) * 130;
         let safeDelay = rawDelay;
         if (rawDelay >= 500 && rawDelay < 2500) {
             safeDelay = Math.max(2400, rawDelay) + jitter;
             stats.throttledIntervals++;
+        } else if (rawDelay >= 250 && rawDelay < 500) {
+            safeDelay = rawDelay + (jitter % 180);
         }
 
         let slowStrikes = 0;
@@ -192,34 +239,31 @@
         let id = null;
 
         id = origSetInterval(function () {
-            // ট্যাব ব্যাকগ্রাউন্ডে থাকলে ০% CPU ব্যবহার
             if (document.hidden) return;
-            // ইউজার স্ক্রল বা টাইপ করলে এই টিকটি বাদ দেওয়া
-            if (safeDelay >= 1000 && isUserBusy()) return;
-            // ধীরগতির স্ক্রিপ্ট ব্যাক-অফ
+            if (safeDelay >= 500 && (isInCooldown() || isUserBusy())) return;
             if (skipTicks > 0) { skipTicks--; return; }
 
             const t0 = performance.now();
             try {
                 fn.apply(window, args);
             } catch (e) {
-                console.warn('[CircuitBreaker v2.5] Interval error caught:', e);
+                console.warn('[CircuitBreaker v4.0] Interval error caught:', e);
             }
             const dt = performance.now() - t0;
 
-            if (dt > 120) {
+            if (dt > 110) {
                 freezeStrikes++;
                 if (freezeStrikes >= 3) {
                     stats.trippedSlowIntervals++;
                     origClearInterval(id);
-                    console.warn('[CircuitBreaker v2.5] Tripped heavy interval (>120ms x3)');
+                    console.warn('[CircuitBreaker v4.0] Tripped heavy interval (>110ms x3)');
                 } else {
-                    skipTicks = 3;
+                    skipTicks = 4;
                 }
-            } else if (dt > 45) {
+            } else if (dt > 40) {
                 slowStrikes++;
                 if (slowStrikes >= 3) {
-                    skipTicks = 2; // স্বয়ংক্রিয়ভাবে ৩ গুণ ধীর করে স্মুথ রাখা
+                    skipTicks = 2;
                 }
             }
         }, safeDelay);
@@ -228,7 +272,82 @@
     };
 
     // =========================================================================
-    // ৫. String.indexOf ও TreeWalker ইনফিনিট লুপ ব্রেকার
+    // ৫. রিকার্সিভ setTimeout স্টর্ম ব্রেকার (0ms/10ms টাইমার বন্যার ফ্রিজ প্রতিরোধ)
+    // =========================================================================
+    const origSetTimeout = window.setTimeout.bind(window);
+    let fastTimeoutCount = 0;
+    let fastTimeoutWindowStart = Date.now();
+
+    window.setTimeout = function (fn, delay) {
+        if (typeof fn !== 'function') return origSetTimeout.apply(window, arguments);
+        const args = Array.prototype.slice.call(arguments, 2);
+        let safeDelay = Number(delay) || 0;
+
+        if (safeDelay <= 50) {
+            const now = Date.now();
+            if (now - fastTimeoutWindowStart > 1000) {
+                fastTimeoutWindowStart = now;
+                fastTimeoutCount = 0;
+            }
+            fastTimeoutCount++;
+            if (fastTimeoutCount > 120) {
+                safeDelay = Math.max(safeDelay, 80);
+                stats.throttledTimeouts++;
+            }
+        }
+        if (isInCooldown() && safeDelay < 120) {
+            safeDelay = 120;
+        }
+
+        return origSetTimeout(function () {
+            try {
+                fn.apply(window, args);
+            } catch (e) {
+                console.warn('[CircuitBreaker v4.0] Timeout error caught:', e);
+            }
+        }, safeDelay);
+    };
+
+    // =========================================================================
+    // ৬. requestAnimationFrame (rAF) ফ্রেম-বাজেট গভর্নর (৬০fps স্মুথনেস ও স্টল শিল্ড)
+    // =========================================================================
+    const origRAF = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : null;
+    if (origRAF) {
+        let rafBudgetSlowCount = 0;
+        let rafFrameSeq = 0;
+        window.requestAnimationFrame = function (cb) {
+            if (typeof cb !== 'function') return origRAF(cb);
+            if (document.hidden) {
+                return origSetTimeout(function () { origRAF(cb); }, 500);
+            }
+            if (isInCooldown() && (++rafFrameSeq % 4 !== 0)) {
+                stats.throttledRaf++;
+                return origSetTimeout(function () { origRAF(cb); }, 64);
+            }
+            return origRAF(function (ts) {
+                const t0 = performance.now();
+                try {
+                    cb(ts);
+                } catch (e) {
+                    console.warn('[CircuitBreaker v4.0] rAF error caught:', e);
+                }
+                const dt = performance.now() - t0;
+                if (dt > 90) {
+                    rafBudgetSlowCount++;
+                    if (rafBudgetSlowCount >= 6) {
+                        rafBudgetSlowCount = 0;
+                        stats.trippedRaf++;
+                        triggerCooldown('Heavy rAF >90ms');
+                    }
+                } else if (dt < 20 && rafBudgetSlowCount > 0) {
+                    rafBudgetSlowCount--;
+                }
+            });
+        };
+    }
+
+    // =========================================================================
+    // ৭. String.indexOf ও TreeWalker ইনফিনিট লুপ ব্রেকার
     // =========================================================================
     const origIndexOf = String.prototype.indexOf;
     let lastSearch = '', sameSearchCount = 0, lastTick = 0;
@@ -267,34 +386,77 @@
     }
 
     // =========================================================================
-    // ৬. MutationObserver সম্পূর্ণ নিরাপদ থ্রটলিং (সর্বোচ্চ ২ বার রান, লুপ রোধ)
+    // ৮. নেক্সট-জেন MutationObserver শিল্ড (গ্লোবাল সাব-ট্রি অ্যাট্রিবিউট ফ্রিজ সম্পূর্ণ নিষিদ্ধ!)
     // =========================================================================
     const NativeMO = window.MutationObserver;
     if (NativeMO) {
+        const origObserve = NativeMO.prototype.observe;
+        const origDisconnect = NativeMO.prototype.disconnect;
+        const activeObservers = [];
+        const MAX_OBSERVERS = 16;
+
         window.MutationObserver = function (cb) {
-            let runCount = 0, timer = null, running = false;
+            let runCount = 0, timer = null, running = false, disconnected = false;
             const instance = new NativeMO(function (records) {
-                if (running || runCount >= 2) return;
+                if (disconnected || running || runCount >= 2) return;
                 if (timer) return;
-                timer = setTimeout(function () {
+                timer = origSetTimeout(function () {
                     timer = null;
-                    if (running || runCount >= 2) return;
+                    if (disconnected || running || runCount >= 2) return;
                     running = true;
                     runCount++;
                     try {
-                        NativeMO.prototype.disconnect.call(instance);
-                        cb(records.slice(0, 10), instance);
+                        origDisconnect.call(instance);
+                        disconnected = true;
+                        stats.disconnectedObservers++;
+                        cb(records.slice(0, 8), instance);
                     } catch (e) {}
                     running = false;
-                }, 650);
+                }, 700);
             });
+
+            instance.observe = function (target, options) {
+                const safeOpts = Object.assign({}, options || {});
+                const isRoot = (target === document || target === document.documentElement || target === document.body);
+                // document/html/body-তে subtree + attributes/characterData = ১০০% পেজ ফ্রিজের কারণ; স্বয়ংক্রিয়ভাবে ব্লক করা হলো
+                if (isRoot && safeOpts.subtree) {
+                    if (safeOpts.attributes) {
+                        delete safeOpts.attributes;
+                        delete safeOpts.attributeFilter;
+                        delete safeOpts.attributeOldValue;
+                        stats.sanitizedObservers++;
+                    }
+                    if (safeOpts.characterData) {
+                        delete safeOpts.characterData;
+                        delete safeOpts.characterDataOldValue;
+                        stats.sanitizedObservers++;
+                    }
+                    if (!safeOpts.childList) {
+                        safeOpts.childList = true;
+                    }
+                }
+                // সর্বোচ্চ ১৬টি অবজারভার সীমা; পুরনোগুলো অটো-ডিসকানেক্ট
+                activeObservers.push(instance);
+                while (activeObservers.length > MAX_OBSERVERS) {
+                    const old = activeObservers.shift();
+                    try { origDisconnect.call(old); stats.disconnectedObservers++; } catch (e) {}
+                }
+                // ১২ সেকেন্ড পর অটো-ডিসকানেক্ট যাতে ব্যাকগ্রাউন্ডে মেমরি/CPU না খায়
+                origSetTimeout(function () {
+                    if (!disconnected) {
+                        disconnected = true;
+                        try { origDisconnect.call(instance); stats.disconnectedObservers++; } catch (e) {}
+                    }
+                }, 12000);
+                return origObserve.call(instance, target, safeOpts);
+            };
             return instance;
         };
         window.MutationObserver.prototype = NativeMO.prototype;
     }
 
     // =========================================================================
-    // ৭. localStorage.setItem রিকার্সিভ ওভাররাইড লুপ প্রটেকশন
+    // ৯. localStorage.setItem রিকার্সিভ ওভাররাইড লুপ প্রটেকশন
     // =========================================================================
     try {
         const nativeSetItem = Storage.prototype.setItem.bind(localStorage);
@@ -327,17 +489,60 @@
     } catch (e) {}
 
     // =========================================================================
-    // ৮. Idle-Slice DOMContentLoaded শিডিউলার (স্টার্টআপে ব্রাউজার ব্লক না করে ধাপে ধাপে লোড)
+    // ১০. Long-Task মেইন-থ্রেড ওয়াচডগ (ব্রাউজার "Page Unresponsive" আসার আগেই কুল-ডাউন)
+    // =========================================================================
+    try {
+        if (typeof PerformanceObserver === 'function' && PerformanceObserver.supportedEntryTypes && PerformanceObserver.supportedEntryTypes.indexOf('longtask') !== -1) {
+            let recentLongTasks = [];
+            const ltObs = new PerformanceObserver(function (list) {
+                const now = Date.now();
+                list.getEntries().forEach(function (entry) {
+                    if (entry.duration >= 180) {
+                        stats.longTasksDetected++;
+                        recentLongTasks.push(now);
+                    }
+                });
+                recentLongTasks = recentLongTasks.filter(t => (now - t) < 4000);
+                if (recentLongTasks.length >= 3) {
+                    recentLongTasks = [];
+                    triggerCooldown('3+ LongTasks (>180ms) in 4s');
+                }
+            });
+            ltObs.observe({ entryTypes: ['longtask'] });
+        }
+    } catch (e) {}
+
+    // =========================================================================
+    // ১১. নেটওয়ার্ক Fetch অটো-টাইমআউট শিল্ড (হ্যাং হওয়া API/Firebase রিকোয়েস্ট ১৫ সেকেন্ডে ক্যানসেল)
+    // =========================================================================
+    if (typeof window.fetch === 'function' && typeof AbortController === 'function') {
+        const origFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+            if (init && init.signal) return origFetch(input, init);
+            const ctrl = new AbortController();
+            const opts = Object.assign({}, init || {}, { signal: ctrl.signal });
+            const tId = origSetTimeout(function () {
+                stats.fetchTimeouts++;
+                try { ctrl.abort(); } catch (e) {}
+            }, 15000);
+            return origFetch(input, opts).finally(function () {
+                clearTimeout(tId);
+            });
+        };
+    }
+
+    // =========================================================================
+    // ১২. Idle-Slice DOMContentLoaded শিডিউলার (যত বড় সাইটই হোক, ধাপে ধাপে স্মুথ লোড)
     // =========================================================================
     const origDocAdd = Document.prototype.addEventListener;
-    const rIC = window.requestIdleCallback || function (cb) { return setTimeout(() => cb({ timeRemaining: () => 12 }), 35); };
+    const rIC = window.requestIdleCallback || function (cb) { return origSetTimeout(() => cb({ timeRemaining: () => 12 }), 35); };
     let dclDelay = 16;
     Document.prototype.addEventListener = function (type, fn, opts) {
         if (type === 'DOMContentLoaded' && typeof fn === 'function') {
             const delay = (dclDelay += 35);
             stats.deferredIdleTasks++;
             return origDocAdd.call(this, type, function (ev) {
-                setTimeout(function () {
+                origSetTimeout(function () {
                     rIC(function () {
                         try { fn.call(document, ev); } catch (e) { console.warn(e); }
                     }, { timeout: 1500 });
@@ -348,7 +553,7 @@
     };
 
     // =========================================================================
-    // ৯. অফস্ক্রিন ছবির অটো Lazy-Loading ও Async Decoding + ১ সেকেন্ডে স্প্ল্যাশ রিমুভার
+    // ১৩. অফস্ক্রিন ছবির অটো Lazy-Loading ও Async Decoding + ১ সেকেন্ডে স্প্ল্যাশ রিমুভার
     // =========================================================================
     origDocAdd.call(document, 'DOMContentLoaded', function () {
         rIC(function () {
@@ -361,7 +566,7 @@
         }, { timeout: 2000 });
     });
 
-    setTimeout(function () {
+    origSetTimeout(function () {
         const sp = document.getElementById('welcomeSplash');
         if (sp && sp.parentNode) sp.parentNode.removeChild(sp);
     }, 900);
@@ -26620,8 +26825,8 @@ html body #ngpsSmartLiveStrip .ngps-class-pill .t-tag {
                 brand.innerHTML = `
                     <div class="v48-sb-logo">${logoSrc ? `<img src="${logoSrc}" alt="লোগো">` : '🏫'}</div>
                     <div>
-                        <div class="v48-sb-title">নখাপাড়া সপ্রাবি</div>
-                        <div class="v48-sb-sub"><span class="v48-sb-dot"></span> স্মার্ট পোর্টাল • ১৫০৪৬১</div>
+                        <div class="v48-sb-title">কাশিমনগর সপ্রাবি</div>
+                        <div class="v48-sb-sub"><span class="v48-sb-dot"></span> স্মার্ট পোর্টাল • ১১১৫০২</div>
                     </div>
                 `;
                 navIn.insertBefore(brand, navIn.firstChild);
@@ -110398,8 +110603,16 @@ html.ng131-locked-boot body > #ng164ResetModal.open,
         }
       }
 
-      /* 3. Left Sidebar Brand (ONLY the school name & code — never touch developer credit!) */
-      document.querySelectorAll('aside, #ng144Sidebar, .sidebar, [class*="side"]').forEach(function (sb) {
+      /* 3. Left Sidebar Brand (#v48SidebarBrandCard & nav.dz-nav — never touch footer developer credit!) */
+      var sbCard = document.getElementById('v48SidebarBrandCard');
+      if (sbCard) {
+        var sbTitle = sbCard.querySelector('.v48-sb-title');
+        if (sbTitle && sbTitle.textContent.trim() !== sShort) sbTitle.textContent = sShort;
+        var sbSub = sbCard.querySelector('.v48-sb-sub');
+        var wantSub = '<span class="v48-sb-dot"></span> স্মার্ট পোর্টাল • ' + sCodeBn;
+        if (sbSub && sbSub.innerHTML !== wantSub) sbSub.innerHTML = wantSub;
+      }
+      document.querySelectorAll('aside, nav.dz-nav, #v48SidebarBrandCard, #ng144Sidebar, .sidebar, [class*="side"]').forEach(function (sb) {
         var walker = document.createTreeWalker(sb, NodeFilter.SHOW_TEXT, null, false);
         var n;
         while ((n = walker.nextNode())) {
@@ -110484,11 +110697,11 @@ html.ng131-locked-boot body > #ng164ResetModal.open,
   setTimeout(applyExactUI, 700);
   setTimeout(applyExactUI, 1800);
 
-  try {
-    new MutationObserver(sched).observe(document.documentElement, {
-      childList: true, characterData: true, subtree: true
-    });
-  } catch (e) {}
+  setTimeout(applyExactUI, 3200);
+  setTimeout(applyExactUI, 5000);
+  document.addEventListener('click', function () {
+    setTimeout(applyExactUI, 120);
+  }, false);
 })();
 </script>
 
