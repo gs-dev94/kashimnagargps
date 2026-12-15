@@ -110816,7 +110816,7 @@ html.ng131-locked-boot body > #ng164ResetModal.open,
 
 <style id="ngps-v174-mobile-perfect-css">
 /* ============================================================================
-   NGPS v174 — Mobile View Perfect Fit, Certificate Auto-Scale & Zero Overlap
+   NGPS v174b — Mobile View Perfect Fit, Certificate Auto-Scale & Zero Overlap
    ============================================================================ */
 
 /* 1. Certificate Paper High-Contrast Lock (Immune to Dark Mode / White-on-White) */
@@ -110964,7 +110964,7 @@ html.nkx-dark #certificatePreview .cp-page {
         border-radius: 14px !important;
     }
 
-    /* Fix .nkx-dock (was left: 248px right in the middle of phones!) -> Compact corner collapsible dock */
+    /* Fix .nkx-dock -> Compact corner collapsible dock on mobile */
     html body .nkx-dock {
         left: 10px !important;
         right: auto !important;
@@ -111048,7 +111048,6 @@ html.nkx-dark #certificatePreview .cp-page {
         overflow-x: auto !important;
     }
 
-    /* Responsive tables inside cards */
     section.tab-content table {
         max-width: 100% !important;
     }
@@ -111076,7 +111075,6 @@ html.nkx-dark #certificatePreview .cp-page {
         font-size: 12.5px !important;
         margin-bottom: 4px !important;
     }
-    /* Ensure bottom action buttons under certificate wrap nicely */
     #certificatePreview .flex,
     #tab-certificate .flex {
         flex-wrap: wrap !important;
@@ -111097,6 +111095,7 @@ html.nkx-dark #certificatePreview .cp-page {
         var box = document.getElementById('v92CertScaleBox');
         var page = document.getElementById('v92CertPage');
         if (!stage || !box || !page) return;
+        if (stage.offsetParent === null) return;
 
         var host = document.getElementById('ngpsV92CertPadHost');
         var parentW = stage.clientWidth || (host ? host.clientWidth : 0) || (window.innerWidth - 28);
@@ -111108,6 +111107,9 @@ html.nkx-dark #certificatePreview .cp-page {
         var scale = Math.min(1, Math.max(0.18, (maxAllowedW - 4) / pageW));
         var scaledW = Math.floor(pageW * scale);
         var scaledH = Math.ceil(pageH * scale);
+        var key = scaledW + 'x' + scaledH + '@' + scale.toFixed(4);
+        if (box.dataset.ng174Key === key) return;
+        box.dataset.ng174Key = key;
 
         box.style.width = scaledW + 'px';
         box.style.height = scaledH + 'px';
@@ -111159,35 +111161,39 @@ html.nkx-dark #certificatePreview .cp-page {
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
-            setTimeout(runAll, 150);
-            setTimeout(runAll, 700);
+            setTimeout(runAll, 300);
+            setTimeout(runAll, 1200);
         });
     } else {
-        setTimeout(runAll, 100);
-        setTimeout(runAll, 600);
+        setTimeout(runAll, 200);
+        setTimeout(runAll, 1000);
     }
 
     window.addEventListener('resize', function () {
         clearTimeout(window.__ng174ResT);
-        window.__ng174ResT = setTimeout(runAll, 80);
+        window.__ng174ResT = setTimeout(runAll, 150);
     });
     window.addEventListener('orientationchange', function () {
-        setTimeout(runAll, 180);
+        setTimeout(runAll, 250);
     });
 
-    // Watch for certificate generation or dock creation
-    try {
-        var obs = new MutationObserver(function () {
-            if (document.getElementById('v92CertPage')) {
-                clearTimeout(window.__ng174MutT);
-                window.__ng174MutT = setTimeout(fitV92CertStage, 60);
-            }
-            if (document.querySelector('.nkx-dock') && !document.getElementById('ng174DockToggleBtn')) {
-                setupMobileDockToggle();
-            }
-        });
-        obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    } catch (e) {}
+    // Event-driven only (ZERO MutationObserver, ZERO polling)
+    document.addEventListener('submit', function (e) {
+        if (e.target && e.target.id === 'certForm') {
+            setTimeout(fitV92CertStage, 180);
+            setTimeout(fitV92CertStage, 500);
+        }
+    }, true);
+
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t) return;
+        var btn = t.closest && t.closest('button, a, [data-tab], [data-v76-bnav]');
+        if (!btn) return;
+        if (btn.closest('#tab-certificate') || btn.closest('#certLog') || (btn.getAttribute('onclick') || '').indexOf('certificate') !== -1 || (btn.getAttribute('data-tab') === 'certificate')) {
+            setTimeout(fitV92CertStage, 220);
+        }
+    }, false);
 })();
 </script>
 
