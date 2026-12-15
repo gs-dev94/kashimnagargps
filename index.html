@@ -98348,7 +98348,7 @@ body.ng131-demo-mode #ng131DemoBanner {
     }
     writeJ(K_ACTIVE_ID, master.id);
     writeJ(K_PROF, Object.assign({}, NAKHAPARA_DEMO_OBJ));
-    document.title = 'নখাপাড়া সরকারি প্রাথমিক বিদ্যালয় — ডেমো (Smart Primary BD)';
+    document.title = 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয় — স্মার্ট পোর্টাল';
     if (typeof window.ng130ApplyActiveSilent === 'function') {
       try { window.ng130ApplyActiveSilent(master); } catch(e){}
     }
@@ -98370,7 +98370,7 @@ body.ng131-demo-mode #ng131DemoBanner {
     if (demoBtn) demoBtn.textContent = '👁️ ডেমো দেখুন (নখাপাড়া সপ্রাবি)';
     if (!sessionStorage.getItem('ng131_portal_session_v1')) {
       const cName = (cfg && cfg.clusterNameBn) ? cfg.clusterNameBn : 'Smart Primary BD';
-      document.title = `নখাপাড়া সরকারি প্রাথমিক বিদ্যালয় — ${cName}`;
+      document.title = 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয় — স্মার্ট পোর্টাল';
     }
   }
 
@@ -98395,7 +98395,7 @@ body.ng131-demo-mode #ng131DemoBanner {
             const firstDiv = ban.querySelector('div');
             if (firstDiv) firstDiv.innerHTML = '👁️ <b>ডেমো মোড (নখাপাড়া সপ্রাবি):</b> আপনি সাইটের সবকিছু (পাঠটিকা, শিক্ষক-শিক্ষার্থীর তথ্য ও সব টুল) ঘুরে দেখতে পারবেন, তবে কপি, প্রিন্ট ও ডাউনলোড বন্ধ রাখা হয়েছে।';
           }
-          document.title = 'নখাপাড়া সরকারি প্রাথমিক বিদ্যালয় — ডেমো (Smart Primary BD)';
+          document.title = 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয় — স্মার্ট পোর্টাল';
         }, 80);
         return r;
       };
@@ -98416,7 +98416,7 @@ body.ng131-demo-mode #ng131DemoBanner {
       const cName = (cfg && cfg.clusterNameBn) ? cfg.clusterNameBn : 'Smart Primary BD';
       const want = isDemo
         ? `নখাপাড়া সরকারি প্রাথমিক বিদ্যালয় — ডেমো (${cName})`
-        : `নখাপাড়া সরকারি প্রাথমিক বিদ্যালয় — ${cName}`;
+        : 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয় — স্মার্ট পোর্টাল';
       if (document.title !== want) document.title = want;
     }
   }
@@ -99768,7 +99768,7 @@ body.ng131-demo-mode #ng131DemoBanner {
     if (!ov) return;
 
     if (ov.classList.contains('open') && window.SPBD_CLUSTER_CONFIG && window.SPBD_CLUSTER_CONFIG.clusterNameBn) {
-      document.title = `নখাপাড়া সরকারি প্রাথমিক বিদ্যালয় — ${window.SPBD_CLUSTER_CONFIG.clusterNameBn}`;
+      document.title = 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয় — স্মার্ট পোর্টাল';
     }
 
     const curCid = getCurrentClusterId();
@@ -110442,5 +110442,30 @@ html.ng131-locked-boot body > #ng164ResetModal.open,
 })();
 </script>
 <!-- ===== [/NGPS_KASHIMNAGAR_BRAND_LOCK] ===== -->
+
+<!-- ===== [NGPS_KASH_TITLE_LOCK] ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__NGPS_KASH_TITLE_LOCK__) return;
+  window.__NGPS_KASH_TITLE_LOCK__ = true;
+  var WANT_TITLE = 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয় — স্মার্ট পোর্টাল';
+
+  function fixTitle() {
+    if (!document.title || /নখাপাড়া|নখাপাড়া/.test(document.title)) {
+      document.title = WANT_TITLE;
+    }
+  }
+  fixTitle();
+  try {
+    var tEl = document.querySelector('title');
+    if (tEl) {
+      new MutationObserver(fixTitle).observe(tEl, { childList: true, characterData: true, subtree: true });
+    }
+  } catch (e) {}
+  setInterval(fixTitle, 800);
+})();
+</script>
+<!-- ===== [/NGPS_KASH_TITLE_LOCK] ===== -->
 </body>
 </html>
