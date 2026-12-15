@@ -1,6 +1,49 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+<!-- [NGPS_KASH_HEAD_PURGE] -->
+<script>
+(function () {
+  'use strict';
+  function scrubStr(s) {
+    return String(s)
+      .replace(/নখাপাড়া সরকারি প্রাথমিক বিদ্যালয়ের/g, 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয়ের')
+      .replace(/নখাপাড়া সরকারি প্রাথমিক বিদ্যালয়ের/g, 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয়ের')
+      .replace(/নখাপাড়া সরকারি প্রাথমিক বিদ্যালয়/g, 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয়')
+      .replace(/নখাপাড়া সরকারি প্রাথমিক বিদ্যালয়/g, 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয়')
+      .replace(/১২৭নং নখাপাড়া সপ্রাবি/g, 'কাশিমনগর সপ্রাবি')
+      .replace(/১২৭নং নখাপাড়া সপ্রাবি/g, 'কাশিমনগর সপ্রাবি')
+      .replace(/নখাপাড়া সপ্রাবি/g, 'কাশিমনগর সপ্রাবি')
+      .replace(/নখাপাড়া সপ্রাবি/g, 'কাশিমনগর সপ্রাবি')
+      .replace(/নখাপাড়া|নখাপাড়া/g, 'কাশিমনগর')
+      .replace(/১৫০৪৬১/g, '১১১৫০২')
+      .replace(/৯৯১০৩১২০৬০৪/g, '৯৯১০৩১২০০৩৭')
+      .replace(/99103120604/g, '99103120037')
+      .replace(/১৯৮৯/g, '১৯৫০')
+      .replace(/ডাকঘরঃ\s*কল্যাণী হাট-৫২২০,?\s*ক্লাস্টারঃ\s*রঘুনাথপুর,?\s*/g, '')
+      .replace(/ডাকঘরঃ\s*কল্যাণী হাট-৫২২০,?\s*/g, '')
+      .replace(/কল্যাণী হাট-৫২২০/g, 'বীরগঞ্জ-৫২২০')
+      .replace(/কল্যাণী হাট/g, 'বীরগঞ্জ');
+  }
+  function purgeStorage(store) {
+    try {
+      for (var i = 0; i < store.length; i++) {
+        var k = store.key(i);
+        if (!k) continue;
+        var v = store.getItem(k);
+        if (!v) continue;
+        if (/নখাপা|১৫০৪৬১|৯৯১০৩১২০৬০৪|99103120604|কল্যাণী হাট/.test(v)) {
+          store.setItem(k, scrubStr(v));
+        }
+      }
+    } catch (e) {}
+  }
+  purgeStorage(window.localStorage);
+  purgeStorage(window.sessionStorage);
+  window.__NGPS_KASH_SCRUB__ = scrubStr;
+})();
+</script>
+
 <script src="./cluster_config.js"></script>
 <script id="ng143-preboot-nakhapara-lock">
 (function(){
@@ -110467,5 +110510,72 @@ html.ng131-locked-boot body > #ng164ResetModal.open,
 })();
 </script>
 <!-- ===== [/NGPS_KASH_TITLE_LOCK] ===== -->
+
+<!-- [NGPS_KASH_LIVE_DOM_GUARD] -->
+<script>
+(function () {
+  'use strict';
+  if (window.__NGPS_KASH_LIVE_DOM_GUARD__) return;
+  window.__NGPS_KASH_LIVE_DOM_GUARD__ = true;
+
+  var scrub = window.__NGPS_KASH_SCRUB__ || function (s) {
+    return String(s)
+      .replace(/নখাপাড়া|নখাপাড়া/g, 'কাশিমনগর')
+      .replace(/১৫০৪৬১/g, '১১১৫০২')
+      .replace(/৯৯১০৩১২০৬০৪/g, '৯৯১০৩১২০০৩৭')
+      .replace(/১৯৮৯/g, '১৯৫০')
+      .replace(/ডাকঘরঃ\s*কল্যাণী হাট-৫২২০,?\s*ক্লাস্টারঃ\s*রঘুনাথপুর,?\s*/g, '')
+      .replace(/কল্যাণী হাট-৫২২০/g, 'বীরগঞ্জ-৫২২০');
+  };
+
+  var RE_BAD = /নখাপা|১৫০৪৬১|৯৯১০৩১২০৬০৪|কল্যাণী হাট/;
+  var scheduled = false;
+
+  function enforceKashDOM() {
+    scheduled = false;
+    try {
+      if (!document.title || /নখাপা/.test(document.title)) {
+        document.title = 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয় — স্মার্ট পোর্টাল';
+      }
+      var dz = document.querySelector('.dz-school');
+      if (dz) {
+        var h1 = dz.querySelector('h1');
+        if (h1 && h1.textContent.trim() !== 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয়') {
+          h1.textContent = 'কাশিমনগর সরকারি প্রাথমিক বিদ্যালয়';
+        }
+        var meta = dz.querySelector('.dz-meta');
+        if (meta && RE_BAD.test(meta.textContent || '')) {
+          meta.innerHTML = '<span>বিদ্যালয় কোডঃ ১১১৫০২</span> <span>স্থাপিতঃ ১৯৫০ খ্রি.</span> <span>EMIS কোডঃ ৯৯১০৩১২০০৩৭</span>';
+        }
+      }
+      if (document.body) {
+        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+        var node;
+        while ((node = walker.nextNode())) {
+          var t = node.nodeValue;
+          if (t && RE_BAD.test(t)) {
+            node.nodeValue = scrub(t);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function scheduleEnforce() {
+    if (scheduled) return;
+    scheduled = true;
+    (window.requestAnimationFrame || setTimeout)(enforceKashDOM, 16);
+  }
+
+  enforceKashDOM();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enforceKashDOM);
+  window.addEventListener('load', enforceKashDOM);
+  try {
+    new MutationObserver(scheduleEnforce).observe(document.documentElement, {
+      childList: true, characterData: true, subtree: true
+    });
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
